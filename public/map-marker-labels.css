@@ -14,5 +14,5 @@
 /* 목록 스크롤과 마커 클릭의 활성 센터를 같은 방식으로 강조한다. */
 #map .named-marker.active .map-pin{outline:2px solid #fff;box-shadow:0 0 0 4px #175cb5,0 5px 12px #0b315f80}
 #map .named-marker.active .marker-name{width:220px;max-width:220px;padding:7px 10px;border:2px solid #175cb5;background:#eff6ff;box-shadow:0 0 0 2px #fff,0 4px 12px #123e6b66}
-#map .named-marker.active .care-marker-title{color:#084baf;font-size:17px;font-weight:800;line-height:1.4}
+#map .named-marker.active .care-marker-title{color:#084baf;font-size:17px;font-weight:800;line-height:1.4;-webkit-line-clamp:unset;overflow:visible}
 .center-card.scroll-current{border-color:#175cb5;box-shadow:0 0 0 2px #175cb533}

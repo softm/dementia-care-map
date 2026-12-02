@@ -40,6 +40,13 @@ function nearestCenter(point,list=rows){return list.filter(row=>validLocation(ro
 // 돌봄한눈과 같은 네이버 Maps SDK·HTML 마커 API를 사용한다.
 const latLng=point=>new naver.maps.LatLng(point.lat,point.lng);
 function setView(point,zoom){map.setCenter(latLng(point));map.setZoom(zoom,false);}
+function resizeMap(){
+  if(!map)return;
+  const host=$('map'),center=map.getCenter();map.setSize(new naver.maps.Size(host.clientWidth,host.clientHeight));
+  // 네이버 지도는 크기만 바뀌면 HTML 마커 위치를 이전 높이에 남길 수 있어 중심을 미세 이동 후 복원한다.
+  if(center){map.setCenter(new naver.maps.LatLng(center.lat()+0.000001,center.lng()));map.setCenter(center);}
+  naver.maps.Event.trigger(map,'resize');
+}
 function fitRows(list){const points=list.filter(r=>validLocation(r.location));if(!map||isList()||!points.length)return;const bounds=new naver.maps.LatLngBounds();points.forEach(r=>bounds.extend(latLng(r.location)));internal(()=>{map.fitBounds(bounds,{top:70,right:55,bottom:60,left:55});if(map.getZoom()>13)map.setZoom(13,false);});}
 function icon(row){
   const active=row.id===highlightedCenterId();
@@ -160,15 +167,19 @@ async function initializeMap(){
   naver.maps.Event.addListener(map,'dragstart',()=>{locationRequest++;userMapMove=true;});
   naver.maps.Event.addListener(map,'zoom_changed',()=>{if(!internalMove){locationRequest++;userMapMove=true;}});
   naver.maps.Event.addListener(map,'idle',()=>{if(internalMove||!userMapMove||!rows.length||isList())return;userMapMove=false;viewBounds=true;pageSize=40;render();});
-  new ResizeObserver(()=>{naver.maps.Event.trigger(map,'resize');if(rows.length&&viewBounds&&!scrollFocusId)render();}).observe($('map'));
+  new ResizeObserver(()=>{resizeMap();if(rows.length&&viewBounds&&!scrollFocusId)render();}).observe($('map'));
 }
 function applyPendingLocation(){
   if(!mapDataReady||!pendingLocation||isList())return;
   const {point,request}=pendingLocation;pendingLocation=null;
   if(request!==locationRequest)return;
-  userPosition=point;state.province='';state.city='';nearestHighlightId=nearestCenter(point)?.id||'';controls();
-  if(map){internal(()=>setView(point,INITIAL_LOCATION_ZOOM));if(userMarker)userMarker.setMap(null);userMarker=new naver.maps.Marker({map,position:latLng(point),title:'현재 위치',zIndex:5000,icon:{content:'<div class="current-position-pin" aria-label="현재 위치"></div>',anchor:new naver.maps.Point(11,11)}});viewBounds=true;}
-  render();const nearest=rows.find(row=>row.id===nearestHighlightId);toast(nearest?`가장 가까운 ${nearest.name}을 표시했습니다.`:'현재 위치를 기준으로 센터를 찾았습니다.');
+  const nearest=nearestCenter(point);
+  userPosition=point;state.province='';state.city='';nearestHighlightId=nearest?.id||'';controls();
+  if(map){internal(()=>setView(nearest?.location||point,INITIAL_LOCATION_ZOOM));if(userMarker)userMarker.setMap(null);userMarker=new naver.maps.Marker({map,position:latLng(point),title:'현재 위치',zIndex:5000,icon:{content:'<div class="current-position-pin" aria-label="현재 위치"></div>',anchor:new naver.maps.Point(11,11)}});viewBounds=true;}
+  render();
+  // 모바일 하단 영역이 나타나 지도 높이가 바뀐 뒤에도 최인접 센터가 실제 화면 가운데에 오도록 다시 맞춘다.
+  if(map&&nearest)setTimeout(()=>{if(nearestHighlightId!==nearest.id||isList())return;resizeMap();internal(()=>setView(nearest.location,INITIAL_LOCATION_ZOOM));},150);
+  toast(nearest?`가장 가까운 ${nearest.name}을 지도 가운데에 표시했습니다.`:'현재 위치를 기준으로 센터를 찾았습니다.');
 }
 async function locate(initial=false){
   const request=++locationRequest;$('locate').disabled=true;labelButton('locate','locate','위치 확인 중…');$('locate').setAttribute('aria-busy','true');CareLocation.hideNotice();
