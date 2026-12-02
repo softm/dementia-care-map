@@ -15,9 +15,11 @@ class SyncTests(unittest.TestCase):
     def test_all_public_files_exact_and_deleted_files_removed(self):
         old=self.site/'data/obsolete.json';old.parent.mkdir();old.write_text('{}')
         extra=self.master/'data/nhis/details/11/test.json.gz';extra.parent.mkdir(parents=True);extra.write_bytes(b'abc')
+        care_gap=self.master/'data/care-gap/regions.json';care_gap.parent.mkdir(parents=True);care_gap.write_text('{}')
         with patch.object(sync.subprocess,'check_output',side_effect=['abc123','']):sync.sync(self.master)
         self.assertFalse(old.exists());self.assertEqual((self.site/'data/nhis/details/11/test.json.gz').read_bytes(),b'abc')
-        meta=json.loads((self.site/'data/sync-manifest.json').read_text());self.assertEqual(meta['fileCount'],5)
+        self.assertEqual((self.site/'data/care-gap/regions.json').read_text(),'{}')
+        meta=json.loads((self.site/'data/sync-manifest.json').read_text());self.assertEqual(meta['fileCount'],6)
     def test_missing_source_preserves_previous(self):
         old=self.site/'data/keep.json';old.parent.mkdir();old.write_text('keep')
         (self.master/'data/dementia/manifest.json').unlink()
