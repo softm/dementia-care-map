@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MASTER = ROOT.parent/'homecare-nationwide-care-services-map'
-PUBLIC_DIRS = {'care','care-photos','hira','nhis','dementia'}
+PUBLIC_DIRS = {'care','care-gap','care-photos','hira','nhis','dementia'}
 
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
